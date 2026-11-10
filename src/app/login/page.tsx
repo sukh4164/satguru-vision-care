@@ -143,7 +143,7 @@ export default function LoginPage() {
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="sukhbendarsingh or sukh4164@gmail.com"
+                placeholder="Enter username or email"
                 className="w-full px-4 py-3 bg-blue-50/40 border border-blue-200/80 rounded-xl text-slate-900 text-sm placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               />
             </div>
