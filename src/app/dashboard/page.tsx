@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { MetricCard } from "@/components/MetricCard";
+import { FollowupsSlider } from "@/components/FollowupsSlider";
 import {
   Users,
   ShoppingBag,
@@ -85,14 +86,19 @@ export default async function DashboardPage() {
     .all()) as any[]) || [];
 
   // Pending Deliveries & Follow-ups
+  const totalFollowupsCount =
+    ((await db
+      .prepare(`SELECT COUNT(*) as c FROM followups WHERE status = 'Pending'`)
+      .get()) as any)?.c || 0;
+
   const pendingFollowups = ((await db
     .prepare(
       `
-      SELECT f.*, c.name as customer_name, c.mobile as customer_mobile
+      SELECT f.*, c.name as customer_name, c.mobile as customer_mobile, c.whatsapp as customer_whatsapp
       FROM followups f
       JOIN customers c ON f.customer_id = c.id
       WHERE f.status = 'Pending'
-      ORDER BY f.scheduled_date ASC LIMIT 5
+      ORDER BY f.scheduled_date ASC LIMIT 20
     `
     )
     .all()) as any[]) || [];
@@ -417,47 +423,12 @@ export default async function DashboardPage() {
 
         {/* Right Col: Important Today & Follow-ups */}
         <div className="space-y-6">
-          {/* Pending Deliveries / Reminders Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-navy-950 text-sm flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-sky-600" />
-                Upcoming Follow-ups & Recalls
-              </h3>
-              <Link href="/dashboard/followups" className="text-xs font-bold text-brand-600">
-                All ({pendingFollowups.length})
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {pendingFollowups.map((f) => (
-                <div
-                  key={f.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100/70 transition space-y-1.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-navy-950">{f.customer_name}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800">
-                      {f.type}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 line-clamp-1">{f.notes || "Recall scheduled"}</p>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1">
-                    <span>Due: {formatDate(f.scheduled_date)}</span>
-                    <a
-                      href={`https://wa.me/91${f.customer_mobile?.replace(/[^0-9]/g, "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
-                    >
-                      <MessageSquare className="w-3 h-3" />
-                      WhatsApp
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* Pending Deliveries / Reminders Card (Interactive Slider) */}
+          <FollowupsSlider
+            followups={pendingFollowups}
+            totalCount={totalFollowupsCount}
+            itemsPerSlide={3}
+          />
 
           {/* Low Stock Alerts */}
           {lowStockItems.length > 0 && (
