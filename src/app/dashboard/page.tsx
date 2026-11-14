@@ -425,7 +425,7 @@ export default async function DashboardPage() {
         <div className="space-y-6">
           {/* Pending Deliveries / Reminders Card (Interactive Slider) */}
           <FollowupsSlider
-            followups={pendingFollowups}
+            followups={JSON.parse(JSON.stringify(pendingFollowups))}
             totalCount={totalFollowupsCount}
             itemsPerSlide={3}
           />

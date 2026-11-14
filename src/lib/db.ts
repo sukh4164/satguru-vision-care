@@ -33,12 +33,12 @@ export const db = {
         // Flatten array if passed as single array argument
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
         const rs = await client.execute({ sql, args });
-        return rs.rows as unknown as T[];
+        return JSON.parse(JSON.stringify(rs.rows)) as T[];
       },
       async get<T = any>(...params: any[]): Promise<T | undefined> {
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
         const rs = await client.execute({ sql, args });
-        return (rs.rows[0] as unknown as T) || undefined;
+        return rs.rows[0] ? (JSON.parse(JSON.stringify(rs.rows[0])) as T) : undefined;
       },
       async run(...params: any[]): Promise<{ lastInsertRowid: number; changes: number }> {
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
