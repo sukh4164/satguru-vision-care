@@ -9,9 +9,6 @@ import {
   MessageSquare,
   CheckCircle2,
   Clock,
-  AlertCircle,
-  Filter,
-  X,
 } from "lucide-react";
 import { formatDate, formatWhatsAppUrl } from "@/lib/utils";
 
@@ -33,7 +30,7 @@ interface FollowupsSliderProps {
   itemsPerSlide?: number;
 }
 
-type DateFilterType = "all" | "today" | "week" | "future" | "custom";
+type DateFilterType = "all" | "today" | "week" | "future";
 
 export function FollowupsSlider({
   followups,
@@ -43,7 +40,6 @@ export function FollowupsSlider({
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [dateFilter, setDateFilter] = useState<DateFilterType>("all");
-  const [customDate, setCustomDate] = useState("");
   const touchStartX = useRef<number | null>(null);
 
   // Helper to calculate days diff from today
@@ -132,16 +128,13 @@ export function FollowupsSlider({
   const filteredFollowups = useMemo(() => {
     return followups.filter((f) => {
       if (dateFilter === "all") return true;
-      if (dateFilter === "custom" && customDate) {
-        return f.scheduled_date === customDate;
-      }
       const diff = getDaysDiff(f.scheduled_date);
       if (dateFilter === "today") return diff <= 0; // Today or overdue
       if (dateFilter === "week") return diff >= 0 && diff <= 7; // Next 7 days
       if (dateFilter === "future") return diff > 7; // Future / Later
       return true;
     });
-  }, [followups, dateFilter, customDate]);
+  }, [followups, dateFilter]);
 
   // Chunk filtered items into slides of itemsPerSlide (default 3)
   const slides: FollowupItem[][] = useMemo(() => {
@@ -157,7 +150,7 @@ export function FollowupsSlider({
   // Reset slide when filter changes
   useEffect(() => {
     setCurrentSlide(0);
-  }, [dateFilter, customDate]);
+  }, [dateFilter]);
 
   // Auto slide every 5 seconds if multiple slides and not hovered
   useEffect(() => {
@@ -243,99 +236,59 @@ export function FollowupsSlider({
       </div>
 
       {/* Date-wise Quick Filter Tabs */}
-      <div className="flex items-center justify-between gap-1 text-[11px] font-medium overflow-x-auto pb-1 no-scrollbar">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setDateFilter("all")}
-            className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
-              dateFilter === "all"
-                ? "bg-navy-900 text-white font-bold shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            All ({followups.length})
-          </button>
+      <div className="flex items-center gap-1.5 text-[11px] font-medium overflow-x-auto pb-1 no-scrollbar">
+        <button
+          type="button"
+          onClick={() => setDateFilter("all")}
+          className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
+            dateFilter === "all"
+              ? "bg-navy-900 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          All ({followups.length})
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setDateFilter("today")}
-            className={`px-2.5 py-1 rounded-lg transition shrink-0 flex items-center gap-1 ${
-              dateFilter === "today"
-                ? "bg-emerald-700 text-white font-bold shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+        <button
+          type="button"
+          onClick={() => setDateFilter("today")}
+          className={`px-2.5 py-1 rounded-lg transition shrink-0 flex items-center gap-1.5 ${
+            dateFilter === "today"
+              ? "bg-emerald-700 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              todayCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
             }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                todayCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-              }`}
-            />
-            <span>Today ({todayCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDateFilter("week")}
-            className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
-              dateFilter === "week"
-                ? "bg-sky-700 text-white font-bold shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            7 Days ({weekCount})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDateFilter("future")}
-            className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
-              dateFilter === "future"
-                ? "bg-brand-700 text-white font-bold shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            Upcoming ({futureCount})
-          </button>
-        </div>
-
-        {/* Date Selector input */}
-        <div className="relative shrink-0 flex items-center">
-          <input
-            type="date"
-            value={customDate}
-            onChange={(e) => {
-              setCustomDate(e.target.value);
-              setDateFilter(e.target.value ? "custom" : "all");
-            }}
-            className="w-7 h-7 opacity-0 absolute cursor-pointer"
-            title="Filter by specific date"
           />
-          <button
-            type="button"
-            className={`p-1.5 rounded-lg border transition ${
-              customDate
-                ? "bg-brand-50 border-brand-300 text-brand-700"
-                : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-            }`}
-            title={customDate ? `Filtered: ${customDate}` : "Pick specific date"}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-          </button>
-          {customDate && (
-            <button
-              type="button"
-              onClick={() => {
-                setCustomDate("");
-                setDateFilter("all");
-              }}
-              className="ml-1 text-slate-400 hover:text-slate-600 p-0.5"
-              title="Clear date filter"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
+          <span>Today ({todayCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDateFilter("week")}
+          className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
+            dateFilter === "week"
+              ? "bg-sky-700 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          7 Days ({weekCount})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDateFilter("future")}
+          className={`px-2.5 py-1 rounded-lg transition shrink-0 ${
+            dateFilter === "future"
+              ? "bg-brand-700 text-white font-bold shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          Upcoming ({futureCount})
+        </button>
       </div>
 
       {/* Slider Viewport */}
@@ -348,18 +301,13 @@ export function FollowupsSlider({
                 ? "No follow-ups due today"
                 : dateFilter === "week"
                 ? "No follow-ups scheduled for next 7 days"
-                : customDate
-                ? `No follow-ups scheduled for ${formatDate(customDate)}`
                 : "No pending follow-ups"}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {dateFilter !== "all" ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setDateFilter("all");
-                    setCustomDate("");
-                  }}
+                  onClick={() => setDateFilter("all")}
                   className="text-brand-600 font-bold hover:underline"
                 >
                   View all upcoming recalls ({followups.length})
