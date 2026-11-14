@@ -20,6 +20,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { formatDate, calculateAge, formatCurrency } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function CustomersPage() {
   const searchParams = useSearchParams();
@@ -30,6 +31,15 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(initialSearch);
   const [genderFilter, setGenderFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedCustomers,
+    totalItems,
+  } = usePagination(customers, 10);
 
   // Edit Modal (for editing existing customer from table)
   const [modalOpen, setModalOpen] = useState(false);
@@ -325,7 +335,7 @@ export default function CustomersPage() {
                   </td>
                 </tr>
               ) : (
-                customers.map((c) => (
+                paginatedCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-brand-700">
                       <Link href={`/dashboard/customers/${c.id}`} className="hover:underline">
@@ -410,6 +420,16 @@ export default function CustomersPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="customers"
+        />
       </div>
 
       {/* Add / Edit Customer Modal */}

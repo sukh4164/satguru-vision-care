@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PAYMENT_METHODS } from "@/lib/constants";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<any[]>([]);
@@ -22,6 +23,15 @@ export default function PaymentsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedPayments,
+    totalItems,
+  } = usePagination(payments, 10);
 
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [customers, setCustomers] = useState<any[]>([]);
@@ -219,7 +229,7 @@ export default function PaymentsPage() {
                   </td>
                 </tr>
               ) : (
-                payments.map((p) => (
+                paginatedPayments.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-emerald-800">
                       {p.payment_code}
@@ -268,6 +278,16 @@ export default function PaymentsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="payments"
+        />
       </div>
 
       {/* Record Payment Modal */}

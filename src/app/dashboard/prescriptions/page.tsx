@@ -16,12 +16,22 @@ import {
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { PRESCRIPTION_TYPES } from "@/lib/constants";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function PrescriptionsPage() {
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedPrescriptions,
+    totalItems,
+  } = usePagination(prescriptions, 10);
 
   const fetchPrescriptions = async () => {
     setLoading(true);
@@ -150,7 +160,7 @@ export default function PrescriptionsPage() {
                   </td>
                 </tr>
               ) : (
-                prescriptions.map((rx) => (
+                paginatedPrescriptions.map((rx) => (
                   <tr key={rx.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-brand-600">
                       <Link href={`/dashboard/prescriptions/${rx.id}`} className="hover:underline">
@@ -219,6 +229,16 @@ export default function PrescriptionsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="prescriptions"
+        />
       </div>
     </div>
   );

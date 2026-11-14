@@ -18,12 +18,22 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ORDER_STATUSES } from "@/lib/constants";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedOrders,
+    totalItems,
+  } = usePagination(orders, 10);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -162,7 +172,7 @@ export default function OrdersPage() {
                   </td>
                 </tr>
               ) : (
-                orders.map((o) => (
+                paginatedOrders.map((o) => (
                   <tr key={o.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-brand-600">
                       <Link href={`/dashboard/orders/${o.id}`} className="hover:underline">
@@ -245,6 +255,16 @@ export default function OrdersPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="orders"
+        />
       </div>
     </div>
   );

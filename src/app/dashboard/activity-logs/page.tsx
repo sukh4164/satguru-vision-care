@@ -12,16 +12,26 @@ import {
   Calendar,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function ActivityLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState("");
 
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedLogs,
+    totalItems,
+  } = usePagination(logs, 10);
+
   const fetchLogs = async () => {
     setLoading(true);
     try {
-      let url = `/api/activity-logs?limit=150`;
+      let url = `/api/activity-logs?limit=500`;
       if (actionFilter) url += `&action=${encodeURIComponent(actionFilter)}`;
       const res = await fetch(url);
       const data = await res.json();
@@ -123,7 +133,7 @@ export default function ActivityLogsPage() {
                   </td>
                 </tr>
               ) : (
-                logs.map((log) => (
+                paginatedLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 text-slate-600 font-mono">
                       {formatDate(log.created_at, true)}
@@ -151,6 +161,16 @@ export default function ActivityLogsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="events"
+        />
       </div>
     </div>
   );

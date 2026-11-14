@@ -18,10 +18,20 @@ import {
   Lock,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function StaffManagementPage() {
   const [staff, setStaff] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedStaff,
+    totalItems,
+  } = usePagination(staff, 10);
 
   // Add/Edit Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -218,7 +228,7 @@ export default function StaffManagementPage() {
                   </td>
                 </tr>
               ) : (
-                staff.map((s) => (
+                paginatedStaff.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-navy-950">
                       {s.employee_id}
@@ -308,6 +318,16 @@ export default function StaffManagementPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="staff members"
+        />
       </div>
 
       {/* Add / Edit Staff Modal */}

@@ -16,12 +16,22 @@ import {
   X,
 } from "lucide-react";
 import { formatDate, formatWhatsAppUrl } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function FollowupsPage() {
   const [followups, setFollowups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("Pending");
   const [typeFilter, setTypeFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedFollowups,
+    totalItems,
+  } = usePagination(followups, 10);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [customers, setCustomers] = useState<any[]>([]);
@@ -187,7 +197,7 @@ export default function FollowupsPage() {
             <p className="text-xs text-slate-500 mt-0.5">All scheduled customer recalls are completed!</p>
           </div>
         ) : (
-          followups.map((f) => {
+          paginatedFollowups.map((f) => {
             const isCompleted = f.status === "Completed";
             const waMsg = `Hello ${f.customer_name},\nThis is a friendly reminder from *SATGURU VISION CARE* regarding: *${f.type}*.\n\n${f.notes || "We look forward to welcoming you to the store."}\n\nFor any queries, contact us at +91 98708 33033.`;
             const waLink = formatWhatsAppUrl(f.customer_whatsapp || f.customer_mobile, waMsg);
@@ -265,6 +275,17 @@ export default function FollowupsPage() {
           })
         )}
       </div>
+
+      {/* Pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={setPageSize}
+        itemLabel="follow-ups"
+        className="rounded-2xl border border-slate-200 shadow-xs"
+      />
 
       {/* Add Reminder Modal */}
       {modalOpen && (

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PRODUCT_CATEGORIES } from "@/lib/constants";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function InventoryPage() {
   const searchParams = useSearchParams();
@@ -28,6 +29,15 @@ export default function InventoryPage() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [lowStockOnly, setLowStockOnly] = useState(lowStockParam);
   const [summary, setSummary] = useState({ total: 0, lowStock: 0 });
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedProducts,
+    totalItems,
+  } = usePagination(products, 10);
 
   // Add/Edit Product Modal
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -313,7 +323,7 @@ export default function InventoryPage() {
                   </td>
                 </tr>
               ) : (
-                products.map((p) => {
+                paginatedProducts.map((p) => {
                   const isLow = p.stock_quantity <= p.min_stock_alert;
                   return (
                     <tr key={p.id} className="hover:bg-slate-50/80 transition">
@@ -399,6 +409,16 @@ export default function InventoryPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="products"
+        />
       </div>
 
       {/* Add / Edit Product Modal */}

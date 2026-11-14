@@ -16,6 +16,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { Pagination, usePagination } from "@/components/Pagination";
 
 export default function BillingPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -28,6 +29,15 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+  const {
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    paginatedItems: paginatedInvoices,
+    totalItems,
+  } = usePagination(invoices, 10);
 
   const fetchInvoices = async () => {
     setLoading(true);
@@ -195,7 +205,7 @@ export default function BillingPage() {
                   </td>
                 </tr>
               ) : (
-                invoices.map((inv) => (
+                paginatedInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-brand-700">
                       <Link href={`/dashboard/billing/${inv.id}`} className="hover:underline">
@@ -270,6 +280,16 @@ export default function BillingPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+          itemLabel="invoices"
+        />
       </div>
     </div>
   );
