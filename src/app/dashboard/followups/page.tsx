@@ -33,19 +33,6 @@ export default function FollowupsPage() {
     totalItems,
   } = usePagination(followups, 10);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [selectedCustomerId, setSelectedCustomerId] = useState("");
-  const [followupType, setFollowupType] = useState("Eye Checkup");
-  const [scheduledDate, setScheduledDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return d.toISOString().split("T")[0];
-  });
-  const [priority, setPriority] = useState("Medium");
-  const [notes, setNotes] = useState("");
-  const [saving, setSaving] = useState(false);
-
   const fetchFollowups = async () => {
     setLoading(true);
     try {
@@ -67,14 +54,6 @@ export default function FollowupsPage() {
     fetchFollowups();
   }, [statusFilter, typeFilter]);
 
-  useEffect(() => {
-    fetch("/api/customers?limit=100")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.customers) setCustomers(d.customers);
-      });
-  }, []);
-
   const handleMarkComplete = async (id: number) => {
     try {
       const res = await fetch(`/api/followups/${id}`, {
@@ -85,38 +64,6 @@ export default function FollowupsPage() {
       if (res.ok) fetchFollowups();
     } catch {
       alert("Failed to update status");
-    }
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCustomerId) {
-      alert("Please select a customer");
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch("/api/followups", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customer_id: parseInt(selectedCustomerId),
-          type: followupType,
-          scheduled_date: scheduledDate,
-          priority,
-          notes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed");
-
-      setModalOpen(false);
-      setNotes("");
-      fetchFollowups();
-    } catch (err: any) {
-      alert(err.message || "Failed to schedule reminder");
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -134,13 +81,13 @@ export default function FollowupsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setModalOpen(true)}
+        <Link
+          href="/dashboard/followups/new"
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-500 transition shadow-md"
         >
           <Plus className="w-4 h-4" />
           <span>+ Add Reminder</span>
-        </button>
+        </Link>
       </div>
 
       {/* Filter Tabs */}
@@ -286,101 +233,6 @@ export default function FollowupsPage() {
         itemLabel="follow-ups"
         className="rounded-2xl border border-slate-200 shadow-xs"
       />
-
-      {/* Add Reminder Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-navy-950 text-sm">Schedule Customer Follow-up</h3>
-              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">
-                  Select Customer *
-                </label>
-                <select
-                  required
-                  value={selectedCustomerId}
-                  onChange={(e) => setSelectedCustomerId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-navy-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="">-- Choose Customer --</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.mobile})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">
-                  Reminder Type *
-                </label>
-                <select
-                  value={followupType}
-                  onChange={(e) => setFollowupType(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-navy-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="Eye Checkup">Annual / 6-Month Eye Checkup</option>
-                  <option value="Delivery Ready">Spectacles Ready for Delivery</option>
-                  <option value="Pending Payment">Pending Balance Collection</option>
-                  <option value="Prescription Follow-up">Progressive Lens Adaptation Review</option>
-                  <option value="General Feedback">Customer Experience Feedback</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">
-                  Scheduled Date *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={scheduledDate}
-                  onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-navy-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">
-                  Notes / Recall Instructions
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Call customer to check if vision is comfortable with progressive lenses"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-navy-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-500 transition disabled:opacity-50"
-                >
-                  {saving ? "Scheduling..." : "Schedule Reminder"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

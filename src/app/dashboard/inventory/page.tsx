@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Glasses,
@@ -226,13 +227,13 @@ export default function InventoryPage() {
           </p>
         </div>
 
-        <button
-          onClick={openAddModal}
+        <Link
+          href="/dashboard/inventory/new"
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-500 transition shadow-md"
         >
           <Plus className="w-4 h-4" />
           <span>+ Add New Product</span>
-        </button>
+        </Link>
       </div>
 
       {/* Filter and Search Bar */}
