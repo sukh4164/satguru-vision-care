@@ -51,9 +51,10 @@ export async function GET(req: NextRequest) {
 
     query += ` ORDER BY p.id DESC`;
 
-    const payments = await db.prepare(query).all(...params);
-
-    const totalCollected = ((await db.prepare(`SELECT COALESCE(SUM(amount), 0) as total FROM payments`).get()) as unknown) as { total: number };
+    const [payments, totalCollected] = await Promise.all([
+      db.prepare(query).all(...params),
+      db.prepare(`SELECT COALESCE(SUM(amount), 0) as total FROM payments`).get() as Promise<{ total: number } | undefined>,
+    ]);
 
     return NextResponse.json({ success: true, payments, totalCollected: totalCollected?.total || 0 });
   } catch (err: any) {

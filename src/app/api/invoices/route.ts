@@ -53,17 +53,17 @@ export async function GET(req: NextRequest) {
 
     query += ` ORDER BY i.id DESC`;
 
-    const invoices = await db.prepare(query).all(...params);
-
-    // Summary totals
-    const summary = await db.prepare(`
-      SELECT 
-        COUNT(*) as total_invoices,
-        COALESCE(SUM(grand_total), 0) as total_billed,
-        COALESCE(SUM(paid_amount), 0) as total_received,
-        COALESCE(SUM(remaining_balance), 0) as total_outstanding
-      FROM invoices
-    `).get();
+    const [invoices, summary] = await Promise.all([
+      db.prepare(query).all(...params),
+      db.prepare(`
+        SELECT 
+          COUNT(*) as total_invoices,
+          COALESCE(SUM(grand_total), 0) as total_billed,
+          COALESCE(SUM(paid_amount), 0) as total_received,
+          COALESCE(SUM(remaining_balance), 0) as total_outstanding
+        FROM invoices
+      `).get(),
+    ]);
 
     return NextResponse.json({ success: true, invoices, summary });
   } catch (err: any) {

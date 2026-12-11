@@ -12,10 +12,13 @@ import {
   User,
   ArrowRight,
   CheckCircle2,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PAYMENT_METHODS } from "@/lib/constants";
 import { Pagination, usePagination } from "@/components/Pagination";
+import { EditPaymentModal, EditablePayment } from "@/components/EditPaymentModal";
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<any[]>([]);
@@ -41,6 +44,8 @@ export default function PaymentsPage() {
   const [payRef, setPayRef] = useState("");
   const [payNotes, setPayNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<EditablePayment | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const fetchPayments = async () => {
     setLoading(true);
@@ -63,6 +68,31 @@ export default function PaymentsPage() {
   useEffect(() => {
     fetchPayments();
   }, [methodFilter]);
+
+  const handleDeletePayment = async (p: any) => {
+    if (
+      !window.confirm(
+        `Delete payment ${p.payment_code} (${formatCurrency(p.amount)})? Linked order/invoice balances will be updated.`
+      )
+    ) {
+      return;
+    }
+    setDeletingId(p.id);
+    try {
+      const res = await fetch(`/api/payments/${p.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to delete payment");
+        return;
+      }
+      fetchPayments();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete payment");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   // Load customers for standalone payment
   useEffect(() => {
@@ -211,19 +241,20 @@ export default function PaymentsPage() {
                 <th className="py-3.5 px-4">Reference / Txn ID</th>
                 <th className="py-3.5 px-4">Order / Invoice Ref</th>
                 <th className="py-3.5 px-4 text-right">Amount Received</th>
+                <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     <span className="inline-block w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mb-2" />
                     <p>Loading payments ledger...</p>
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     <CreditCard className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                     <p className="font-bold text-navy-950">No payments found</p>
                   </td>
@@ -272,6 +303,27 @@ export default function PaymentsPage() {
                     <td className="py-3.5 px-4 text-right font-mono font-extrabold text-sm text-emerald-700">
                       {formatCurrency(p.amount)}
                     </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPayment(p)}
+                          title="Edit payment"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePayment(p)}
+                          disabled={deletingId === p.id}
+                          title="Delete payment"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition disabled:opacity-40"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -288,6 +340,14 @@ export default function PaymentsPage() {
           onPageSizeChange={setPageSize}
           itemLabel="payments"
         />
+
+        {editingPayment && (
+          <EditPaymentModal
+            payment={editingPayment}
+            onClose={() => setEditingPayment(null)}
+            onSuccess={fetchPayments}
+          />
+        )}
       </div>
 
       {/* Record Payment Modal */}

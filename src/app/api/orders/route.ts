@@ -55,14 +55,14 @@ export async function GET(req: NextRequest) {
     query += ` ORDER BY o.id DESC LIMIT ?`;
     params.push(limit);
 
-    const orders = await db.prepare(query).all(...params);
-
-    // Order status summary counts
-    const statusCounts = await db.prepare(`
-      SELECT status, COUNT(*) as count 
-      FROM orders 
-      GROUP BY status
-    `).all();
+    const [orders, statusCounts] = await Promise.all([
+      db.prepare(query).all(...params),
+      db.prepare(`
+        SELECT status, COUNT(*) as count 
+        FROM orders 
+        GROUP BY status
+      `).all(),
+    ]);
 
     return NextResponse.json({ success: true, orders, statusCounts });
   } catch (err: any) {
@@ -100,7 +100,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Customer is required" }, { status: 400 });
     }
 
-    const customer = (await db.prepare(`SELECT * FROM customers WHERE id = ?`).get(customer_id)) as any;
+    const [customer, maxOrder, maxInv] = await Promise.all([
+      db.prepare(`SELECT * FROM customers WHERE id = ?`).get(customer_id) as Promise<any>,
+      db.prepare(`SELECT MAX(id) as max_id FROM orders`).get() as Promise<{ max_id: number | null } | undefined>,
+      db.prepare(`SELECT MAX(id) as max_id FROM invoices`).get() as Promise<{ max_id: number | null } | undefined>,
+    ]);
     if (!customer) {
       return NextResponse.json({ error: "Customer not found" }, { status: 404 });
     }
@@ -120,12 +124,10 @@ export async function POST(req: NextRequest) {
     const remainingBalance = Math.max(0, Number((grandTotal - advance).toFixed(2)));
 
     // Generate Order Code: SVC-ORD-xxxx
-    const maxOrder = ((await db.prepare(`SELECT MAX(id) as max_id FROM orders`).get()) as unknown) as { max_id: number | null };
     const nextOrderSeq = (maxOrder?.max_id || 0) + 1001;
     const orderCode = `SVC-ORD-${nextOrderSeq}`;
 
     // Generate Invoice Code: SVC-INV-xxxx
-    const maxInv = ((await db.prepare(`SELECT MAX(id) as max_id FROM invoices`).get()) as unknown) as { max_id: number | null };
     const nextInvSeq = (maxInv?.max_id || 0) + 1001;
     const invoiceCode = `SVC-INV-${nextInvSeq}`;
 
