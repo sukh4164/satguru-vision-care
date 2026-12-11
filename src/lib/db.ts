@@ -24,6 +24,15 @@ if (process.env.NODE_ENV !== "production") {
   globalForDb.tursoClient = client;
 }
 
+async function executeWithRetry(sql: string, args: any[]) {
+  try {
+    return await client.execute({ sql, args });
+  } catch (err) {
+    // Retry once on transient network/Turso errors
+    return await client.execute({ sql, args });
+  }
+}
+
 // Database wrapper with async prepare methods compatible with SQLite queries
 export const db = {
   client,
@@ -32,17 +41,17 @@ export const db = {
       async all<T = any>(...params: any[]): Promise<T[]> {
         // Flatten array if passed as single array argument
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
-        const rs = await client.execute({ sql, args });
+        const rs = await executeWithRetry(sql, args);
         return JSON.parse(JSON.stringify(rs.rows)) as T[];
       },
       async get<T = any>(...params: any[]): Promise<T | undefined> {
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
-        const rs = await client.execute({ sql, args });
+        const rs = await executeWithRetry(sql, args);
         return rs.rows[0] ? (JSON.parse(JSON.stringify(rs.rows[0])) as T) : undefined;
       },
       async run(...params: any[]): Promise<{ lastInsertRowid: number; changes: number }> {
         const args = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
-        const rs = await client.execute({ sql, args });
+        const rs = await executeWithRetry(sql, args);
         return {
           lastInsertRowid: Number(rs.lastInsertRowid ?? 0),
           changes: rs.rowsAffected,
